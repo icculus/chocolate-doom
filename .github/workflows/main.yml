@@ -93,9 +93,9 @@ jobs:
             zip
             ${{ matrix.config.msys-env }}-python-pip
             ${{ matrix.config.msys-env }}-gcc
-            ${{ matrix.config.msys-env }}-SDL2
-            ${{ matrix.config.msys-env }}-SDL2_mixer
-            ${{ matrix.config.msys-env }}-SDL2_net
+            ${{ matrix.config.msys-env }}-SDL3
+            ${{ matrix.config.msys-env }}-SDL3_mixer
+            ${{ matrix.config.msys-env }}-SDL3_net
             ${{ matrix.config.msys-env }}-libpng
             ${{ matrix.config.msys-env }}-libsamplerate
             ${{ matrix.config.msys-env }}-fluidsynth

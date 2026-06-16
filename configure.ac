@@ -72,22 +72,22 @@ AS_CASE([$target_cpu],
 AC_SUBST([TARGET_OS])
 
 PKG_CHECK_MODULES(SDL, [sdl2 >= 2.0.14])
-# Check for SDL2_mixer
+# Check for SDL3_mixer
 AC_ARG_ENABLE([sdl2mixer],
-AS_HELP_STRING([--disable-sdl2mixer], [Disable SDL2_mixer support])
+AS_HELP_STRING([--disable-sdl2mixer], [Disable SDL3_mixer support])
 )
 AS_IF([test "x$enable_sdl2mixer" != xno], [
-    PKG_CHECK_MODULES(SDLMIXER, [SDL2_mixer >= 2.0.2])], [
-    AC_DEFINE([DISABLE_SDL2MIXER], [1], [SDL2_mixer disabled])
+    PKG_CHECK_MODULES(SDLMIXER, [SDL3_mixer >= 2.0.2])], [
+    AC_DEFINE([DISABLE_SDL3MIXER], [1], [SDL3_mixer disabled])
 ])
 
 # Check for networking
 AC_ARG_ENABLE([sdl2net],
-AS_HELP_STRING([--disable-sdl2net], [Disable SDL2_net support])
+AS_HELP_STRING([--disable-sdl2net], [Disable SDL3_net support])
 )
 AS_IF([test "x$enable_sdl2net" != xno], [
-    PKG_CHECK_MODULES(SDLNET, [SDL2_net >= 2.0.0])], [
-    AC_DEFINE([DISABLE_SDL2NET], [1], [SDL2_net disabled])
+    PKG_CHECK_MODULES(SDLNET, [SDL3_net >= 2.0.0])], [
+    AC_DEFINE([DISABLE_SDL3NET], [1], [SDL3_net disabled])
 ])
 
 # Check for bash-completion.

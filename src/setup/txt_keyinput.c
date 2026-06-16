@@ -58,7 +58,7 @@ static int KeyPressCallback(txt_window_t *window, int key,
 
 static void ReleaseGrab(TXT_UNCAST_ARG(window), TXT_UNCAST_ARG(unused))
 {
-    // SDL2-TODO: Needed?
+    // SDL3-TODO: Needed?
     // SDL_WM_GrabInput(SDL_GRAB_OFF);
 }
 
@@ -81,7 +81,7 @@ static void OpenPromptWindow(txt_key_input_t *key_input)
     // handheld devices, the hardware keypresses are only
     // detected when input is grabbed.
 
-    // SDL2-TODO: Needed?
+    // SDL3-TODO: Needed?
     //SDL_WM_GrabInput(SDL_GRAB_ON);
     TXT_SignalConnect(window, "closed", ReleaseGrab, NULL);
 }

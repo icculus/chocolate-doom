@@ -27,11 +27,11 @@
 #include "m_argv.h"
 #include "m_config.h"
 
-#ifndef DISABLE_SDL2MIXER
+#ifndef DISABLE_SDL3MIXER
 
 #include "SDL_mixer.h"
 
-#endif  // DISABLE_SDL2MIXER
+#endif  // DISABLE_SDL3MIXER
 
 
 // Sound sample rate to use for digital output (Hz)
@@ -85,9 +85,9 @@ static int snd_mport = 0;
 
 static const sound_module_t *sound_modules[] =
 {
-#ifndef DISABLE_SDL2MIXER
+#ifndef DISABLE_SDL3MIXER
     &sound_sdl_module,
-#endif // DISABLE_SDL2MIXER
+#endif // DISABLE_SDL3MIXER
     &sound_pcsound_module,
     NULL,
 };
@@ -102,9 +102,9 @@ static const music_module_t *music_modules[] =
 #ifdef HAVE_FLUIDSYNTH
     &music_fl_module,
 #endif // HAVE_FLUIDSYNTH
-#ifndef DISABLE_SDL2MIXER
+#ifndef DISABLE_SDL3MIXER
     &music_sdl_module,
-#endif // DISABLE_SDL2MIXER
+#endif // DISABLE_SDL3MIXER
     &music_opl_module,
     NULL,
 };

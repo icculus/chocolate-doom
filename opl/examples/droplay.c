@@ -21,7 +21,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "SDL.h"
+#include <SDL3/SDL.h>
 
 #include "opl.h"
 
@@ -68,7 +68,7 @@ void ClearAllRegs(void)
 
 void Init(void)
 {
-    if (SDL_Init(SDL_INIT_TIMER) < 0)
+    if (!SDL_Init(SDL_INIT_TIMER))
     {
         fprintf(stderr, "Unable to initialise SDL timer\n");
         exit(-1);

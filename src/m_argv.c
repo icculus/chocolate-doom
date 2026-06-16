@@ -21,7 +21,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "SDL_stdinc.h"
+#include <SDL3/SDL_stdinc.h>
 
 #include "doomtype.h"
 #include "d_iwad.h"

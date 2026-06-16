@@ -22,7 +22,7 @@
 #include <string.h>
 #include <ctype.h>
 
-#include "SDL.h"
+#include <SDL3/SDL.h>
 
 #include "config.h"
 #include "doomtype.h"
@@ -122,7 +122,7 @@ void I_InitTimidityConfig(void)
 }
 
 
-#ifndef DISABLE_SDL2MIXER
+#ifndef DISABLE_SDL3MIXER
 
 #include "SDL_mixer.h"
 
@@ -194,11 +194,11 @@ static boolean I_SDL_InitMusic(void)
     }
     else
     {
-        if (SDL_Init(SDL_INIT_AUDIO) < 0)
+        if (!SDL_Init(SDL_INIT_AUDIO))
         {
             fprintf(stderr, "Unable to set up sound.\n");
         }
-        else if (Mix_OpenAudioDevice(snd_samplerate, AUDIO_S16SYS, 2, 1024, NULL, SDL_AUDIO_ALLOW_FREQUENCY_CHANGE) < 0)
+        else if (Mix_OpenAudioDevice(snd_samplerate, SDL_AUDIO_S16, 2, 1024, NULL, SDL_AUDIO_ALLOW_FREQUENCY_CHANGE) < 0)
         {
             fprintf(stderr, "Error initializing SDL_mixer: %s\n",
                     Mix_GetError());
@@ -206,7 +206,7 @@ static boolean I_SDL_InitMusic(void)
         }
         else
         {
-            SDL_PauseAudio(0);
+            0 ? SDL_PauseAudioDevice(g_audio_id) : SDL_PlayAudioDevice(g_audio_id);
 
             sdl_was_initialized = true;
             music_initialized = true;
@@ -470,4 +470,4 @@ const music_module_t music_sdl_module =
 };
 
 
-#endif // DISABLE_SDL2MIXER
+#endif // DISABLE_SDL3MIXER

@@ -15,7 +15,7 @@
 //	System interface for PC speaker sound.
 //
 
-#include "SDL.h"
+#include <SDL3/SDL.h>
 #include <string.h>
 
 #include "doomtype.h"
@@ -32,7 +32,7 @@
 
 static boolean pcs_initialized = false;
 
-static SDL_mutex *sound_lock;
+static SDL_Mutex *sound_lock;
 static GameMission_t gamemission;
 
 static uint8_t *current_sound_lump = NULL;
@@ -67,11 +67,7 @@ static void PCSCallbackFunc(int *duration, int *freq)
 
     *duration = 1000 / 140;
 
-    if (SDL_LockMutex(sound_lock) < 0)
-    {
-        *freq = 0;
-        return;
-    }
+    SDL_LockMutex(sound_lock);
 
     if (current_sound_lump != NULL && current_sound_remaining > 0)
     {
@@ -190,10 +186,7 @@ static int I_PCS_StartSound(sfxinfo_t *sfxinfo,
         return -1;
     }
 
-    if (SDL_LockMutex(sound_lock) < 0)
-    {
-        return -1;
-    }
+    SDL_LockMutex(sound_lock);
 
     result = CachePCSLump(sfxinfo);
 
@@ -221,10 +214,7 @@ static void I_PCS_StopSound(int handle)
         return;
     }
 
-    if (SDL_LockMutex(sound_lock) < 0)
-    {
-        return;
-    }
+    SDL_LockMutex(sound_lock);
 
     // If this is the channel currently playing, immediately end it.
 

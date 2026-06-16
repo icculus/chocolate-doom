@@ -18,8 +18,7 @@
 
 #include <string.h>
 
-#include "SDL.h"
-#include "SDL_keycode.h"
+#include <SDL3/SDL.h>
 
 #include "doomkeys.h"
 #include "doomtype.h"
@@ -102,9 +101,9 @@ float mouse_acceleration = 2.0;
 int mouse_threshold = 10;
 
 // Translates the SDL key to a value of the type found in doomkeys.h
-static int TranslateKey(SDL_Keysym *sym)
+static int TranslateKey(const SDL_KeyboardEvent *event)
 {
-    int scancode = sym->scancode;
+    int scancode = event->scancode;
 
     switch (scancode)
     {
@@ -137,17 +136,17 @@ static int TranslateKey(SDL_Keysym *sym)
 // Get the localized version of the key press. This takes into account the
 // keyboard layout, but does not apply any changes due to modifiers, (eg.
 // shift-, alt-, etc.)
-static int GetLocalizedKey(SDL_Keysym *sym)
+static int GetLocalizedKey(const SDL_KeyboardEvent *event)
 {
     // When using Vanilla mapping, we just base everything off the scancode
     // and always pretend the user is using a US layout keyboard.
     if (vanilla_keyboard_mapping)
     {
-        return TranslateKey(sym);
+        return TranslateKey(event);
     }
     else
     {
-        int result = sym->sym;
+        int result = event->key;
 
         if (result < 0 || result >= 128)
         {
@@ -159,7 +158,7 @@ static int GetLocalizedKey(SDL_Keysym *sym)
 }
 
 // Get the equivalent ASCII (Unicode?) character for a keypress.
-static int GetTypedChar(SDL_Keysym *sym)
+static int GetTypedChar(const SDL_KeyboardEvent *event)
 {
     // We only return typed characters when entering text, after
     // I_StartTextInput() has been called. Otherwise we return nothing.
@@ -173,12 +172,12 @@ static int GetTypedChar(SDL_Keysym *sym)
     // Otherwise we should use the native key mapping.
     if (vanilla_keyboard_mapping)
     {
-        int result = TranslateKey(sym);
+        int result = TranslateKey(event);
 
         // If shift is held down, apply the original uppercase
         // translation table used under DOS.
-        if ((SDL_GetModState() & KMOD_SHIFT) != 0
-         && result >= 0 && result < arrlen(shiftxform))
+        if ((SDL_GetModState() & SDL_KMOD_SHIFT) != 0
+            && result >= 0 && result < arrlen(shiftxform))
         {
             result = shiftxform[result];
         }
@@ -187,10 +186,10 @@ static int GetTypedChar(SDL_Keysym *sym)
     }
     else
     {
-        SDL_Event next_event;
+        SDL_Keycode keycode;
 
         // Special cases, where we always return a fixed value.
-        switch (sym->sym)
+        switch (event->key)
         {
             case SDLK_BACKSPACE: return KEY_BACKSPACE;
             case SDLK_RETURN:    return KEY_ENTER;
@@ -198,42 +197,10 @@ static int GetTypedChar(SDL_Keysym *sym)
                 break;
         }
 
-        // The following is a gross hack, but I don't see an easier way
-        // of doing this within the SDL2 API (in SDL1 it was easier).
-        // We want to get the fully transformed input character associated
-        // with this keypress - correct keyboard layout, appropriately
-        // transformed by any modifier keys, etc. So peek ahead in the SDL
-        // event queue and see if the key press is immediately followed by
-        // an SDL_TEXTINPUT event. If it is, it's reasonable to assume the
-        // key press and the text input are connected. Technically the SDL
-        // API does not guarantee anything of the sort, but in practice this
-        // is what happens and I've verified it through manual inspect of
-        // the SDL source code.
-        //
-        // In an ideal world we'd split out ev_keydown into a separate
-        // ev_textinput event, as SDL2 has done. But this doesn't work
-        // (I experimented with the idea), because lots of Doom's code is
-        // based around different responders "eating" events to stop them
-        // being passed on to another responder. If code is listening for
-        // a text input, it cannot block the corresponding keydown events
-        // which can affect other responders.
-        //
-        // So we're stuck with this as a rather fragile alternative.
-
-        if (SDL_PeepEvents(&next_event, 1, SDL_PEEKEVENT,
-                           SDL_FIRSTEVENT, SDL_LASTEVENT) == 1
-         && next_event.type == SDL_TEXTINPUT)
+        keycode = SDL_GetKeyFromScancode(event->scancode, event->mod, false);
+        if (keycode <= 127)
         {
-            // If an SDL_TEXTINPUT event is found, we always assume it
-            // matches the key press. The input text must be a single
-            // ASCII character - if it isn't, it's possible the input
-            // char is a Unicode value instead; better to send a null
-            // character than the unshifted key.
-            if (strlen(next_event.text.text) == 1
-             && (next_event.text.text[0] & 0x80) == 0)
-            {
-                return next_event.text.text[0];
-            }
+            return (int) keycode;
         }
 
         // Failed to find anything :/
@@ -249,11 +216,11 @@ void I_HandleKeyboardEvent(SDL_Event *sdlevent)
 
     switch (sdlevent->type)
     {
-        case SDL_KEYDOWN:
+        case SDL_EVENT_KEY_DOWN:
             event.type = ev_keydown;
-            event.data1 = TranslateKey(&sdlevent->key.keysym);
-            event.data2 = GetLocalizedKey(&sdlevent->key.keysym);
-            event.data3 = GetTypedChar(&sdlevent->key.keysym);
+            event.data1 = TranslateKey(&sdlevent->key);
+            event.data2 = GetLocalizedKey(&sdlevent->key);
+            event.data3 = GetTypedChar(&sdlevent->key);
 
             if (event.data1 != 0)
             {
@@ -261,9 +228,9 @@ void I_HandleKeyboardEvent(SDL_Event *sdlevent)
             }
             break;
 
-        case SDL_KEYUP:
+        case SDL_EVENT_KEY_UP:
             event.type = ev_keyup;
-            event.data1 = TranslateKey(&sdlevent->key.keysym);
+            event.data1 = TranslateKey(&sdlevent->key);
 
             // data2/data3 are initialized to zero for ev_keyup.
             // For ev_keydown it's the shifted Unicode character
@@ -285,14 +252,16 @@ void I_HandleKeyboardEvent(SDL_Event *sdlevent)
     }
 }
 
+extern SDL_Window *screen;  // !!! FIXME SDL3: this is always `screen`, right? Not ever hr_screen?
+
 void I_StartTextInput(int x1, int y1, int x2, int y2)
 {
     text_input_enabled = true;
 
     if (!vanilla_keyboard_mapping)
     {
-        // SDL2-TODO: SDL_SetTextInputRect(...);
-        SDL_StartTextInput();
+        // SDL3-TODO: SDL_SetTextInputRect(...);
+        SDL_StartTextInput(screen);
     }
 }
 
@@ -302,7 +271,7 @@ void I_StopTextInput(void)
 
     if (!vanilla_keyboard_mapping)
     {
-        SDL_StopTextInput();
+        SDL_StopTextInput(screen);
     }
 }
 
@@ -364,7 +333,7 @@ static void UpdateMouseButtonState(unsigned int button, boolean on)
 
 static void MapMouseWheelToButtons(SDL_MouseWheelEvent *wheel)
 {
-    // SDL2 distinguishes button events from mouse wheel events.
+    // SDL3 distinguishes button events from mouse wheel events.
     // We want to treat the mouse wheel as two buttons, as per
     // SDL1
     static event_t up, down;
@@ -398,15 +367,15 @@ void I_HandleMouseEvent(SDL_Event *sdlevent)
 {
     switch (sdlevent->type)
     {
-        case SDL_MOUSEBUTTONDOWN:
+        case SDL_EVENT_MOUSE_BUTTON_DOWN:
             UpdateMouseButtonState(sdlevent->button.button, true);
             break;
 
-        case SDL_MOUSEBUTTONUP:
+        case SDL_EVENT_MOUSE_BUTTON_UP:
             UpdateMouseButtonState(sdlevent->button.button, false);
             break;
 
-        case SDL_MOUSEWHEEL:
+        case SDL_EVENT_MOUSE_WHEEL:
             MapMouseWheelToButtons(&(sdlevent->wheel));
             break;
 
@@ -438,9 +407,12 @@ static int AccelerateMouse(int val)
 void I_ReadMouse(void)
 {
     int x, y;
+    float fx, fy;
     event_t ev;
 
-    SDL_GetRelativeMouseState(&x, &y);
+    SDL_GetRelativeMouseState(&fx, &fy);  // !!! FIXME SDL3: maybe accumulate until you have >= 1.0f
+    x = (int) fx;
+    y = (int) fy;
 
     if (x != 0 || y != 0) 
     {

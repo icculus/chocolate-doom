@@ -21,9 +21,9 @@ to be installed:
 
  * A C compiler (gcc is recommended)
  * make (GNU make is recommended)
- * SDL2 (see https://www.libsdl.org/)
- * SDL2_mixer (see https://www.libsdl.org/projects/SDL_mixer/)
- * SDL2_net (see https://www.libsdl.org/projects/SDL_net/)
+ * SDL3 (see https://www.libsdl.org/)
+ * SDL3_mixer (see https://www.libsdl.org/projects/SDL_mixer/)
+ * SDL3_net (see https://www.libsdl.org/projects/SDL_net/)
  * Python (optional)
 
 Follow the standard instructions for installing an autotools-based
@@ -311,6 +311,6 @@ how to set these up.
 
 #if !PRECOMPILED
 When compiling from source, be sure to compile and install Timidity
-before installing SDL2_mixer.
+before installing SDL3_mixer.
 
 #endif

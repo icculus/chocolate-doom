@@ -20,8 +20,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "SDL.h"
-#include "SDL_opengl.h"
+#include <SDL3/SDL.h>
+#include <SDL3/SDL_opengl.h>
 
 #ifdef _WIN32
 #ifndef WIN32_LEAN_AND_MEAN
@@ -51,7 +51,7 @@
 // These are (1) the window (or the full screen) that our game is rendered to
 // and (2) the renderer that scales the texture (see below) into this window.
 
-static SDL_Window *screen;
+SDL_Window *screen;
 static SDL_Renderer *renderer;
 
 // Window title
@@ -265,7 +265,7 @@ static void SetShowCursor(boolean show)
     {
         // When the cursor is hidden, grab the input.
         // Relative mode implicitly hides the cursor.
-        SDL_SetRelativeMouseMode(!show);
+        SDL_SetWindowRelativeMouseMode(screen, !show);
         SDL_GetRelativeMouseState(NULL, NULL);
     }
 }
@@ -276,8 +276,8 @@ void I_ShutdownGraphics(void)
     {
         SetShowCursor(true);
 
-        SDL_FreeSurface(argbbuffer);
-        SDL_FreeSurface(screenbuffer);
+        SDL_DestroySurface(argbbuffer);
+        SDL_DestroySurface(screenbuffer);
         SDL_DestroyTexture(texture_upscaled);
         SDL_DestroyTexture(texture);
         SDL_DestroyRenderer(renderer);
@@ -322,31 +322,31 @@ static void HandleWindowEvent(SDL_WindowEvent *event)
 {
     int i;
 
-    switch (event->event)
+    switch (event->type)
     {
-#if 0 // SDL2-TODO
+#if 0 // SDL3-TODO
         case SDL_ACTIVEEVENT:
             // need to update our focus state
             UpdateFocus();
             break;
 #endif
-        case SDL_WINDOWEVENT_EXPOSED:
+        case SDL_EVENT_WINDOW_EXPOSED:
             palette_to_set = true;
             break;
 
-        case SDL_WINDOWEVENT_RESIZED:
+        case SDL_EVENT_WINDOW_RESIZED:
             need_resize = true;
             last_resize_time = SDL_GetTicks();
             break;
 
         // Don't render the screen when the window is minimized:
 
-        case SDL_WINDOWEVENT_MINIMIZED:
+        case SDL_EVENT_WINDOW_MINIMIZED:
             screenvisible = false;
             break;
 
-        case SDL_WINDOWEVENT_MAXIMIZED:
-        case SDL_WINDOWEVENT_RESTORED:
+        case SDL_EVENT_WINDOW_MAXIMIZED:
+        case SDL_EVENT_WINDOW_RESTORED:
             screenvisible = true;
             break;
 
@@ -356,11 +356,11 @@ static void HandleWindowEvent(SDL_WindowEvent *event)
         // is removed if we lose focus (such as a popup window appearing),
         // and we dont move the mouse around if we aren't focused either.
 
-        case SDL_WINDOWEVENT_FOCUS_GAINED:
+        case SDL_EVENT_WINDOW_FOCUS_GAINED:
             window_focused = true;
             break;
 
-        case SDL_WINDOWEVENT_FOCUS_LOST:
+        case SDL_EVENT_WINDOW_FOCUS_LOST:
             window_focused = false;
             break;
 
@@ -369,8 +369,8 @@ static void HandleWindowEvent(SDL_WindowEvent *event)
         // every time the window is moved, find which display we're now on and
         // update the video_display config variable.
 
-        case SDL_WINDOWEVENT_MOVED:
-            i = SDL_GetWindowDisplayIndex(screen);
+        case SDL_EVENT_WINDOW_MOVED:
+            i = SDL_GetDisplayForWindow(screen);
             if (i >= 0)
             {
                 video_display = i;
@@ -382,20 +382,18 @@ static void HandleWindowEvent(SDL_WindowEvent *event)
     }
 }
 
-static boolean ToggleFullScreenKeyShortcut(SDL_Keysym *sym)
+static boolean ToggleFullScreenKeyShortcut(const SDL_KeyboardEvent *event)
 {
-    Uint16 flags = (KMOD_LALT | KMOD_RALT);
+    Uint16 flags = (SDL_KMOD_LALT | SDL_KMOD_RALT);
 #if defined(__MACOSX__)
-    flags |= (KMOD_LGUI | KMOD_RGUI);
+    flags |= (SDL_KMOD_LGUI | SDL_KMOD_RGUI);
 #endif
-    return (sym->scancode == SDL_SCANCODE_RETURN || 
-            sym->scancode == SDL_SCANCODE_KP_ENTER) && (sym->mod & flags) != 0;
+    return (event->scancode == SDL_SCANCODE_RETURN ||
+            event->scancode == SDL_SCANCODE_KP_ENTER) && (event->mod & flags) != 0;
 }
 
 static void I_ToggleFullScreen(void)
 {
-    unsigned int flags = 0;
-
     // TODO: Consider implementing fullscreen toggle for SDL_WINDOW_FULLSCREEN
     // (mode-changing) setup. This is hard because we have to shut down and
     // restart again.
@@ -406,12 +404,7 @@ static void I_ToggleFullScreen(void)
 
     fullscreen = !fullscreen;
 
-    if (fullscreen)
-    {
-        flags |= SDL_WINDOW_FULLSCREEN_DESKTOP;
-    }
-
-    SDL_SetWindowFullscreen(screen, flags);
+    SDL_SetWindowFullscreen(screen, fullscreen != 0);
 
     if (!fullscreen)
     {
@@ -430,28 +423,28 @@ void I_GetEvent(void)
     {
         switch (sdlevent.type)
         {
-            case SDL_KEYDOWN:
-                if (ToggleFullScreenKeyShortcut(&sdlevent.key.keysym))
+            case SDL_EVENT_KEY_DOWN:
+                if (ToggleFullScreenKeyShortcut(&sdlevent.key))
                 {
                     I_ToggleFullScreen();
                     break;
                 }
                 // deliberate fall-though
 
-            case SDL_KEYUP:
+            case SDL_EVENT_KEY_UP:
 		I_HandleKeyboardEvent(&sdlevent);
                 break;
 
-            case SDL_MOUSEBUTTONDOWN:
-            case SDL_MOUSEBUTTONUP:
-            case SDL_MOUSEWHEEL:
+            case SDL_EVENT_MOUSE_BUTTON_DOWN:
+            case SDL_EVENT_MOUSE_BUTTON_UP:
+            case SDL_EVENT_MOUSE_WHEEL:
                 if (usemouse && !nomouse && window_focused)
                 {
                     I_HandleMouseEvent(&sdlevent);
                 }
                 break;
 
-            case SDL_QUIT:
+            case SDL_EVENT_QUIT:
                 if (screensaver_mode)
                 {
                     I_Quit();
@@ -464,14 +457,15 @@ void I_GetEvent(void)
                 }
                 break;
 
-            case SDL_WINDOWEVENT:
-                if (sdlevent.window.windowID == SDL_GetWindowID(screen))
-                {
-                    HandleWindowEvent(&sdlevent.window);
-                }
-                break;
-
             default:
+                // check for all the possible window events.
+                if ((sdlevent.type >= SDL_EVENT_WINDOW_FIRST) && (sdlevent.type <= SDL_EVENT_WINDOW_LAST))
+                {
+                    if (sdlevent.window.windowID == SDL_GetWindowID(screen))
+                    {
+                        HandleWindowEvent(&sdlevent.window);
+                    }
+                }
                 break;
         }
     }
@@ -548,34 +542,27 @@ static void UpdateGrab(void)
 
 static void LimitTextureSize(int *w_upscale, int *h_upscale)
 {
-    SDL_RendererInfo rinfo;
+    const int max_texure_size = (int) SDL_GetNumberProperty(SDL_GetRendererProperties(renderer), SDL_PROP_RENDERER_MAX_TEXTURE_SIZE_NUMBER, -1);
     int orig_w, orig_h;
 
     orig_w = *w_upscale;
     orig_h = *h_upscale;
 
-    // Query renderer and limit to maximum texture dimensions of hardware:
-    if (SDL_GetRendererInfo(renderer, &rinfo) != 0)
-    {
-        I_Error("CreateUpscaledTexture: SDL_GetRendererInfo() call failed: %s",
-                SDL_GetError());
-    }
-
-    while (*w_upscale * SCREENWIDTH > rinfo.max_texture_width)
+    while (*w_upscale * SCREENWIDTH > max_texure_size)
     {
         --*w_upscale;
     }
-    while (*h_upscale * SCREENHEIGHT > rinfo.max_texture_height)
+    while (*h_upscale * SCREENHEIGHT > max_texure_size)
     {
         --*h_upscale;
     }
 
-    if ((*w_upscale < 1 && rinfo.max_texture_width > 0) ||
-        (*h_upscale < 1 && rinfo.max_texture_height > 0))
+    if ((*w_upscale < 1 && max_texure_size > 0) ||
+        (*h_upscale < 1 && max_texure_size > 0))
     {
         I_Error("CreateUpscaledTexture: Can't create a texture big enough for "
                 "the whole screen! Maximum texture size %dx%d",
-                rinfo.max_texture_width, rinfo.max_texture_height);
+                max_texure_size, max_texure_size);
     }
 
     // We limit the amount of texture memory used for the intermediate buffer,
@@ -610,7 +597,7 @@ static void LimitTextureSize(int *w_upscale, int *h_upscale)
                "(max %d pixels, max texture size %dx%d)\n",
                *w_upscale * SCREENWIDTH, *h_upscale * SCREENHEIGHT,
                max_scaling_buffer_pixels,
-               rinfo.max_texture_width, rinfo.max_texture_height);
+               max_texure_size, max_texure_size);
     }
 }
 
@@ -625,7 +612,7 @@ static void CreateUpscaledTexture(boolean force)
     // Get the size of the renderer output. The units this gives us will be
     // real world pixels, which are not necessarily equivalent to the screen's
     // window size (because of highdpi).
-    if (SDL_GetRendererOutputSize(renderer, &w, &h) != 0)
+    if (!SDL_GetCurrentRenderOutputSize(renderer, &w, &h))
     {
         I_Error("Failed to get renderer output size: %s", SDL_GetError());
     }
@@ -681,13 +668,13 @@ static void CreateUpscaledTexture(boolean force)
     // which looks much softer and smoother than "nearest" but does a better
     // job at downscaling from the upscaled texture to screen.
 
-    SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "linear");
-
     new_texture = SDL_CreateTexture(renderer,
                                 SDL_PIXELFORMAT_ARGB8888,
                                 SDL_TEXTUREACCESS_TARGET,
                                 w_upscale*SCREENWIDTH,
                                 h_upscale*SCREENHEIGHT);
+
+    SDL_SetTextureScaleMode(new_texture, SDL_SCALEMODE_LINEAR);
 
     old_texture = texture_upscaled;
     texture_upscaled = new_texture;
@@ -721,7 +708,7 @@ void I_FinishUpdate (void)
             // When the window is resized (we're not in fullscreen mode),
             // save the new window size.
             flags = SDL_GetWindowFlags(screen);
-            if ((flags & SDL_WINDOW_FULLSCREEN_DESKTOP) == 0)
+            if ((flags & SDL_WINDOW_FULLSCREEN) == 0)
             {
                 SDL_GetWindowSize(screen, &window_width, &window_height);
 
@@ -742,7 +729,7 @@ void I_FinishUpdate (void)
 
     UpdateGrab();
 
-#if 0 // SDL2-TODO
+#if 0 // SDL3-TODO
     // Don't update the screen if the window isn't visible.
     // Not doing this breaks under Windows when we alt-tab away 
     // while fullscreen.
@@ -771,7 +758,7 @@ void I_FinishUpdate (void)
 
     if (palette_to_set)
     {
-        SDL_SetPaletteColors(screenbuffer->format->palette, palette, 0, 256);
+        SDL_SetPaletteColors(SDL_GetSurfacePalette(screenbuffer), palette, 0, 256);
         palette_to_set = false;
 
         if (vga_porch_flash)
@@ -789,7 +776,7 @@ void I_FinishUpdate (void)
 
     SDL_LockTexture(texture, &blit_rect, &argbbuffer->pixels,
                     &argbbuffer->pitch);
-    SDL_LowerBlit(screenbuffer, &blit_rect, argbbuffer, &blit_rect);
+    SDL_BlitSurfaceUnchecked(screenbuffer, &blit_rect, argbbuffer, &blit_rect);
     SDL_UnlockTexture(texture);
 
     // Make sure the pillarboxes are kept clear each frame.
@@ -801,17 +788,17 @@ void I_FinishUpdate (void)
         // Render this intermediate texture into the upscaled texture
         // using "nearest" integer scaling.
         SDL_SetRenderTarget(renderer, texture_upscaled);
-        SDL_RenderCopy(renderer, texture, NULL, NULL);
+        SDL_RenderTexture(renderer, texture, NULL, NULL);
 
         // Finally, render this upscaled texture to screen using linear scaling.
 
         SDL_SetRenderTarget(renderer, NULL);
-        SDL_RenderCopy(renderer, texture_upscaled, NULL, NULL);
+        SDL_RenderTexture(renderer, texture_upscaled, NULL, NULL);
     }
     else
     {
         SDL_SetRenderTarget(renderer, NULL);
-        SDL_RenderCopy(renderer, texture, NULL, NULL);
+        SDL_RenderTexture(renderer, texture, NULL, NULL);
     }
 
 
@@ -920,13 +907,12 @@ void I_InitWindowIcon(void)
 {
     SDL_Surface *surface;
 
-    surface = SDL_CreateRGBSurfaceFrom((void *) icon_data, icon_w, icon_h,
-                                       32, icon_w * 4,
-                                       0xffu << 24, 0xffu << 16,
-                                       0xffu << 8, 0xffu << 0);
+    surface = SDL_CreateSurfaceFrom(icon_w, icon_h,
+                                    SDL_GetPixelFormatForMasks(32, 0xffu << 24, 0xffu << 16, 0xffu << 8, 0xffu << 0),
+                                    (void *)icon_data, icon_w * 4);
 
     SDL_SetWindowIcon(screen, surface);
-    SDL_FreeSurface(surface);
+    SDL_DestroySurface(surface);
 }
 
 // Set video size to a particular scale factor (1x, 2x, 3x, etc.)
@@ -1137,34 +1123,19 @@ static void SetSDLVideoDriver(void)
     }
 }
 
-// Check the display bounds of the display referred to by 'video_display' and
-// set x and y to a location that places the window in the center of that
-// display.
-static void CenterWindow(int *x, int *y, int w, int h)
-{
-    SDL_Rect bounds;
-
-    if (SDL_GetDisplayBounds(video_display, &bounds) < 0)
-    {
-        fprintf(stderr, "CenterWindow: Failed to read display bounds "
-                        "for display #%d!\n", video_display);
-        return;
-    }
-
-    *x = bounds.x + SDL_max((bounds.w - w) / 2, 0);
-    *y = bounds.y + SDL_max((bounds.h - h) / 2, 0);
-}
-
 void I_GetWindowPosition(int *x, int *y, int w, int h)
 {
+    int count = 0;
+    SDL_DisplayID *displays = SDL_GetDisplays(&count);
+
     // Check that video_display corresponds to a display that really exists,
     // and if it doesn't, reset it.
-    if (video_display < 0 || video_display >= SDL_GetNumVideoDisplays())
+    if (video_display < 0 || video_display >= count)
     {
         fprintf(stderr,
                 "I_GetWindowPosition: We were configured to run on display #%d, "
                 "but it no longer exists (max %d). Moving to display 0.\n",
-                video_display, SDL_GetNumVideoDisplays() - 1);
+                video_display, count - 1);
         video_display = 0;
     }
 
@@ -1173,7 +1144,8 @@ void I_GetWindowPosition(int *x, int *y, int w, int h)
 
     if (fullscreen)
     {
-        CenterWindow(x, y, w, h);
+        *x = *y = SDL_WINDOWPOS_CENTERED_DISPLAY(displays[video_display]);
+        SDL_free(displays);
         return;
     }
 
@@ -1182,29 +1154,31 @@ void I_GetWindowPosition(int *x, int *y, int w, int h)
 
     if (window_position == NULL || !strcmp(window_position, ""))
     {
-        *x = *y = SDL_WINDOWPOS_UNDEFINED;
+        *x = *y = SDL_WINDOWPOS_UNDEFINED_DISPLAY(displays[video_display]);
     }
     else if (!strcmp(window_position, "center"))
     {
-        // Note: SDL has a SDL_WINDOWPOS_CENTER, but this is useless for our
-        // purposes, since we also want to control which display we appear on.
-        // So we have to do this ourselves.
-        CenterWindow(x, y, w, h);
+        *x = *y = SDL_WINDOWPOS_CENTERED_DISPLAY(displays[video_display]);
     }
     else if (sscanf(window_position, "%i,%i", x, y) != 2)
     {
         // invalid format: revert to default
         fprintf(stderr, "I_GetWindowPosition: invalid window_position setting\n");
-        *x = *y = SDL_WINDOWPOS_UNDEFINED;
+        *x = *y = SDL_WINDOWPOS_UNDEFINED_DISPLAY(displays[video_display]);
     }
+
+    SDL_free(displays);
 }
 
 static void SetVideoMode(void)
 {
+    int count = 0;
+    SDL_DisplayID *displays = SDL_GetDisplays(&count);
     int w, h;
     int x, y;
-    int window_flags = 0, renderer_flags = 0;
-    SDL_DisplayMode mode;
+    int window_flags = 0;
+    const SDL_DisplayMode *mode = NULL;
+    const char *desired_renderer = NULL;
 
     w = window_width;
     h = window_height;
@@ -1215,7 +1189,7 @@ static void SetVideoMode(void)
 
     // Set the highdpi flag - this makes a big difference on Macs with
     // retina displays, especially when using small window sizes.
-    window_flags |= SDL_WINDOW_ALLOW_HIGHDPI;
+    window_flags |= SDL_WINDOW_HIGH_PIXEL_DENSITY;
 
     if (fullscreen)
     {
@@ -1224,10 +1198,11 @@ static void SetVideoMode(void)
             // This window_flags means "Never change the screen resolution!
             // Instead, draw to the entire screen by scaling the texture
             // appropriately".
-            window_flags |= SDL_WINDOW_FULLSCREEN_DESKTOP;
+            window_flags |= SDL_WINDOW_FULLSCREEN;
         }
         else
         {
+            // !!! FIXME: we need to explicitly set a display mode.
             w = fullscreen_width;
             h = fullscreen_height;
             window_flags |= SDL_WINDOW_FULLSCREEN;
@@ -1252,7 +1227,7 @@ static void SetVideoMode(void)
 
     if (screen == NULL)
     {
-        screen = SDL_CreateWindow(NULL, x, y, w, h, window_flags);
+        screen = SDL_CreateWindow(NULL, w, h, window_flags | SDL_WINDOW_HIDDEN);
 
         if (screen == NULL)
         {
@@ -1260,32 +1235,26 @@ static void SetVideoMode(void)
             SDL_GetError());
         }
 
+        SDL_SetWindowPosition(screen, x, y);
         SDL_SetWindowMinimumSize(screen, SCREENWIDTH, actualheight);
 
         I_InitWindowTitle();
         I_InitWindowIcon();
+        SDL_ShowWindow(screen);
     }
 
-    // The SDL_RENDERER_TARGETTEXTURE flag is required to render the
-    // intermediate texture into the upscaled texture.
-    renderer_flags = SDL_RENDERER_TARGETTEXTURE;
-	
-    if (SDL_GetCurrentDisplayMode(video_display, &mode) != 0)
+    mode = SDL_GetCurrentDisplayMode(displays[video_display]);
+    if (mode == NULL)
     {
         I_Error("Could not get display mode for video display #%d: %s",
         video_display, SDL_GetError());
     }
 
-    // Turn on vsync if we aren't in a -timedemo
-    if (!singletics && mode.refresh_rate > 0)
-    {
-        renderer_flags |= SDL_RENDERER_PRESENTVSYNC;
-    }
+    SDL_free(displays);
 
     if (force_software_renderer)
     {
-        renderer_flags |= SDL_RENDERER_SOFTWARE;
-        renderer_flags &= ~SDL_RENDERER_PRESENTVSYNC;
+        desired_renderer = SDL_SOFTWARE_RENDERER;
     }
 
     if (renderer != NULL)
@@ -1296,24 +1265,7 @@ static void SetVideoMode(void)
         texture_upscaled = NULL;
     }
 
-    renderer = SDL_CreateRenderer(screen, -1, renderer_flags);
-
-    // If we could not find a matching render driver,
-    // try again without hardware acceleration.
-
-    if (renderer == NULL && !force_software_renderer)
-    {
-        renderer_flags |= SDL_RENDERER_SOFTWARE;
-        renderer_flags &= ~SDL_RENDERER_PRESENTVSYNC;
-
-        renderer = SDL_CreateRenderer(screen, -1, renderer_flags);
-
-        // If this helped, save the setting for later.
-        if (renderer != NULL)
-        {
-            force_software_renderer = 1;
-        }
-    }
+    renderer = SDL_CreateRenderer(screen, desired_renderer);
 
     if (renderer == NULL)
     {
@@ -1321,20 +1273,24 @@ static void SetVideoMode(void)
                 SDL_GetError());
     }
 
+    // Turn on vsync if we aren't in a -timedemo
+    SDL_SetRenderVSync(renderer, !singletics && mode->refresh_rate > 0);
+
+
     // Important: Set the "logical size" of the rendering context. At the same
     // time this also defines the aspect ratio that is preserved while scaling
     // and stretching the texture into the window.
 
     if (aspect_ratio_correct || integer_scaling)
     {
-        SDL_RenderSetLogicalSize(renderer,
-                                 SCREENWIDTH,
-                                 actualheight);
+        SDL_SetRenderLogicalPresentation(renderer, SCREENWIDTH, actualheight,
+                                         SDL_LOGICAL_PRESENTATION_LETTERBOX);
     }
 
     // Force integer scales for resolution-independent rendering.
 
-    SDL_RenderSetIntegerScale(renderer, integer_scaling);
+    // !!! FIXME: come back to this.
+    //SDL_RenderSetIntegerScale(renderer, integer_scaling);
 
     // Blank out the full screen area in case there is any junk in
     // the borders that won't otherwise be overwritten.
@@ -1347,16 +1303,18 @@ static void SetVideoMode(void)
 
     if (screenbuffer != NULL)
     {
-        SDL_FreeSurface(screenbuffer);
+        SDL_DestroySurface(screenbuffer);
         screenbuffer = NULL;
     }
 
     if (screenbuffer == NULL)
     {
-        screenbuffer = SDL_CreateRGBSurface(0,
-                                            SCREENWIDTH, SCREENHEIGHT, 8,
-                                            0, 0, 0, 0);
-        SDL_FillRect(screenbuffer, NULL, 0);
+        SDL_Palette *palette = SDL_CreatePalette(256);
+        screenbuffer = SDL_CreateSurface(SCREENWIDTH, SCREENHEIGHT,
+                                         SDL_PIXELFORMAT_INDEX8);
+        SDL_SetSurfacePalette(screenbuffer, palette);
+        SDL_DestroyPalette(palette);  // the surface keeps a reference to it, we can drop ours.
+        SDL_FillSurfaceRect(screenbuffer, NULL, 0);
     }
 
     // Format of argbbuffer must match the screen pixel format because we
@@ -1364,7 +1322,7 @@ static void SetVideoMode(void)
 
     if (argbbuffer != NULL)
     {
-        SDL_FreeSurface(argbbuffer);
+        SDL_DestroySurface(argbbuffer);
         argbbuffer = NULL;
     }
 
@@ -1372,20 +1330,13 @@ static void SetVideoMode(void)
     {
 	    // pixels and pitch will be filled with the texture's values
 	    // in I_FinishUpdate()
-	    argbbuffer = SDL_CreateRGBSurfaceWithFormatFrom(
-                     NULL, w, h, 0, 0, SDL_PIXELFORMAT_ARGB8888);
+	    argbbuffer = SDL_CreateSurfaceFrom(w, h, SDL_PIXELFORMAT_ARGB8888, NULL, 0);
     }
 
     if (texture != NULL)
     {
         SDL_DestroyTexture(texture);
     }
-
-    // Set the scaling quality for rendering the intermediate texture into
-    // the upscaled texture to "nearest", which is gritty and pixelated and
-    // resembles software scaling pretty well.
-
-    SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "nearest");
 
     // Create the intermediate texture that the RGBA surface gets loaded into.
     // The SDL_TEXTUREACCESS_STREAMING flag means that this texture's content
@@ -1396,17 +1347,11 @@ static void SetVideoMode(void)
                                 SDL_TEXTUREACCESS_STREAMING,
                                 SCREENWIDTH, SCREENHEIGHT);
 
-    // Workaround for SDL 2.0.14+ alt-tab bug (taken from Doom Retro via Prboom-plus and Woof)
-#if defined(_WIN32)
-    {
-        SDL_version ver;
-        SDL_GetVersion(&ver);
-        if (ver.major == 2 && ver.minor == 0 && (ver.patch == 14 || ver.patch == 16))
-        {
-           SDL_SetHintWithPriority(SDL_HINT_VIDEO_MINIMIZE_ON_FOCUS_LOSS, "1", SDL_HINT_OVERRIDE);
-        }
-    }
-#endif
+
+    // Set the scaling quality for rendering the intermediate texture into
+    // the upscaled texture to "nearest", which is gritty and pixelated and
+    // resembles software scaling pretty well.
+    SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_NEAREST);
 
     // Initially create the upscaled texture for rendering to screen
 
@@ -1438,7 +1383,7 @@ void I_InitGraphics(void)
 
     SetSDLVideoDriver();
 
-    if (SDL_Init(SDL_INIT_VIDEO) < 0) 
+    if (!SDL_Init(SDL_INIT_VIDEO))
     {
         I_Error("Failed to initialize video: %s", SDL_GetError());
     }
@@ -1467,15 +1412,15 @@ void I_InitGraphics(void)
     // Start with a clear black screen
     // (screen will be flipped after we set the palette)
 
-    SDL_FillRect(screenbuffer, NULL, 0);
+    SDL_FillSurfaceRect(screenbuffer, NULL, 0);
 
     // Set the palette
 
     doompal = W_CacheLumpName(DEH_String("PLAYPAL"), PU_CACHE);
     I_SetPalette(doompal);
-    SDL_SetPaletteColors(screenbuffer->format->palette, palette, 0, 256);
+    SDL_SetPaletteColors(SDL_GetSurfacePalette(screenbuffer), palette, 0, 256);
 
-    // SDL2-TODO UpdateFocus();
+    // SDL3-TODO UpdateFocus();
     UpdateGrab();
 
     // On some systems, it takes a second or so for the screen to settle

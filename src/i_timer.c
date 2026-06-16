@@ -16,7 +16,7 @@
 //      Timer functions.
 //
 
-#include "SDL.h"
+#include <SDL3/SDL.h>
 
 #include "i_timer.h"
 #include "doomtype.h"
@@ -73,10 +73,5 @@ void I_WaitVBL(int count)
 
 void I_InitTimer(void)
 {
-    // initialize timer
-
-    SDL_SetHint(SDL_HINT_WINDOWS_DISABLE_THREAD_NAMING, "1");
-
-    SDL_Init(SDL_INIT_TIMER);
 }
 

@@ -20,13 +20,13 @@
 
 #include "config.h"
 
-#include "SDL.h"
+#include <SDL3/SDL.h>
 
 #include "pcsound.h"
 #include "pcsound_internal.h"
 
 
-#ifndef DISABLE_SDL2MIXER
+#ifndef DISABLE_SDL3MIXER
 
 #include "SDL_mixer.h"
 
@@ -194,7 +194,7 @@ static int PCSound_SDL_Init(pcsound_callback_func callback_func)
 
     if (!SDLIsInitialized())
     {
-        if (SDL_Init(SDL_INIT_AUDIO) < 0)
+        if (!SDL_Init(SDL_INIT_AUDIO))
         {
             fprintf(stderr, "Unable to set up sound.\n");
             return 0;
@@ -202,7 +202,7 @@ static int PCSound_SDL_Init(pcsound_callback_func callback_func)
 
         slicesize = GetSliceSize();
 
-        if (Mix_OpenAudioDevice(pcsound_sample_rate, AUDIO_S16SYS, 2, slicesize, NULL, SDL_AUDIO_ALLOW_FREQUENCY_CHANGE) < 0)
+        if (Mix_OpenAudioDevice(pcsound_sample_rate, SDL_AUDIO_S16, 2, slicesize, NULL, SDL_AUDIO_ALLOW_FREQUENCY_CHANGE) < 0)
         {
             fprintf(stderr, "Error initializing SDL_mixer: %s\n", Mix_GetError());
 
@@ -210,7 +210,7 @@ static int PCSound_SDL_Init(pcsound_callback_func callback_func)
             return 0;
         }
 
-        SDL_PauseAudio(0);
+        0 ? SDL_PauseAudioDevice(g_audio_id) : SDL_PlayAudioDevice(g_audio_id);
 
         // When this module shuts down, it has the responsibility to 
         // shut down SDL.
@@ -224,7 +224,7 @@ static int PCSound_SDL_Init(pcsound_callback_func callback_func)
 
     // Only supports AUDIO_S16SYS
 
-    if (mixing_format != AUDIO_S16SYS || mixing_channels != 2)
+    if (mixing_format != SDL_AUDIO_S16 || mixing_channels != 2)
     {
         fprintf(stderr, 
                 "PCSound_SDL only supports native signed 16-bit LSB, "
@@ -251,4 +251,4 @@ pcsound_driver_t pcsound_sdl_driver =
 };
 
 
-#endif // DISABLE_SDL2MIXER
+#endif // DISABLE_SDL3MIXER

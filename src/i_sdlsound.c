@@ -23,7 +23,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <assert.h>
-#include "SDL.h"
+#include <SDL3/SDL.h>
 
 #ifdef HAVE_LIBSAMPLERATE
 #include <samplerate.h>
@@ -52,7 +52,7 @@ int use_libsamplerate = 0;
 float libsamplerate_scale = 0.65f;
 
 
-#ifndef DISABLE_SDL2MIXER
+#ifndef DISABLE_SDL3MIXER
 
 #include "SDL_mixer.h"
 
@@ -635,7 +635,7 @@ static boolean ExpandSoundData_SDL(sfxinfo_t *sfxinfo,
     if (samplerate <= mixer_freq
      && ConvertibleRatio(samplerate, mixer_freq)
      && SDL_BuildAudioCVT(&convertor,
-                          AUDIO_U8, 1, samplerate,
+                          SDL_AUDIO_U8, 1, samplerate,
                           mixer_format, mixer_channels, mixer_freq))
     {
         convertor.len = length;
@@ -1072,13 +1072,13 @@ static boolean I_SDL_InitSound(GameMission_t mission)
         channels_playing[i] = NULL;
     }
 
-    if (SDL_Init(SDL_INIT_AUDIO) < 0)
+    if (!SDL_Init(SDL_INIT_AUDIO))
     {
         fprintf(stderr, "Unable to set up sound.\n");
         return false;
     }
 
-    if (Mix_OpenAudioDevice(snd_samplerate, AUDIO_S16SYS, 2, GetSliceSize(), NULL, SDL_AUDIO_ALLOW_FREQUENCY_CHANGE) < 0)
+    if (Mix_OpenAudioDevice(snd_samplerate, SDL_AUDIO_S16, 2, GetSliceSize(), NULL, SDL_AUDIO_ALLOW_FREQUENCY_CHANGE) < 0)
     {
         fprintf(stderr, "Error initialising SDL_mixer: %s\n", Mix_GetError());
         return false;
@@ -1110,7 +1110,7 @@ static boolean I_SDL_InitSound(GameMission_t mission)
 
     Mix_AllocateChannels(NUM_CHANNELS);
 
-    SDL_PauseAudio(0);
+    0 ? SDL_PauseAudioDevice(g_audio_id) : SDL_PlayAudioDevice(g_audio_id);
 
     sound_initialized = true;
 
@@ -1143,4 +1143,4 @@ const sound_module_t sound_sdl_module =
 };
 
 
-#endif // DISABLE_SDL2MIXER
+#endif // DISABLE_SDL3MIXER

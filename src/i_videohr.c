@@ -16,7 +16,7 @@
 //     for Hexen startup loading screen.
 //
 
-#include "SDL.h"
+#include <SDL3/SDL.h>
 #include "string.h"
 
 #include "doomtype.h"
@@ -36,9 +36,10 @@ static const char *window_title = "";
 
 boolean I_SetVideoModeHR(void)
 {
+    SDL_Palette *palette = NULL;
     int x, y;
 
-    if (SDL_Init(SDL_INIT_VIDEO) < 0)
+    if (!SDL_Init(SDL_INIT_VIDEO))
     {
         return false;
     }
@@ -47,9 +48,9 @@ boolean I_SetVideoModeHR(void)
 
     // Create screen surface at the native desktop pixel depth (bpp=0),
     // as we cannot trust true 8-bit to reliably work nowadays.
-    hr_screen = SDL_CreateWindow(window_title, x, y,
+    hr_screen = SDL_CreateWindow(window_title,
         HR_SCREENWIDTH, HR_SCREENHEIGHT,
-        0);
+        SDL_WINDOW_HIDDEN);
 
     if (hr_screen == NULL)
     {
@@ -57,9 +58,16 @@ boolean I_SetVideoModeHR(void)
         return false;
     }
 
+    SDL_SetWindowPosition(hr_screen, x, y);
+    SDL_ShowWindow(hr_screen);
+
     // We do all actual drawing into an intermediate surface.
-    hr_surface = SDL_CreateRGBSurface(0, HR_SCREENWIDTH, HR_SCREENHEIGHT,
-                                      8, 0, 0, 0, 0);
+    hr_surface = SDL_CreateSurface(HR_SCREENWIDTH, HR_SCREENHEIGHT,
+                                   SDL_PIXELFORMAT_INDEX8);
+
+    palette = SDL_CreatePalette(256);
+    SDL_SetSurfacePalette(hr_surface, palette);
+    SDL_DestroyPalette(palette);  // the surface keeps a reference to it, we can drop ours.
 
     return true;
 }
@@ -75,7 +83,7 @@ void I_UnsetVideoModeHR(void)
     {
         SDL_QuitSubSystem(SDL_INIT_VIDEO);
         hr_screen = NULL;
-        SDL_FreeSurface(hr_surface);
+        SDL_DestroySurface(hr_surface);
         hr_surface = NULL;
     }
 }
@@ -84,7 +92,7 @@ void I_ClearScreenHR(void)
 {
     SDL_Rect area = { 0, 0, HR_SCREENWIDTH, HR_SCREENHEIGHT };
 
-    SDL_FillRect(hr_surface, &area, 0);
+    SDL_FillSurfaceRect(hr_surface, &area, 0);
 }
 
 void I_SlamBlockHR(int x, int y, int w, int h, const byte *src)
@@ -105,7 +113,7 @@ void I_SlamBlockHR(int x, int y, int w, int h, const byte *src)
         srcptrs[i] = src + (i * w * h / 8);
     }
 
-    if (SDL_LockSurface(hr_surface) < 0)
+    if (!SDL_LockSurface(hr_surface))
     {
         return;
     }
@@ -179,7 +187,7 @@ void I_SetPaletteHR(const byte *palette)
     }
 
     // After setting colors, update the screen.
-    SDL_SetPaletteColors(hr_surface->format->palette, sdlpal, 0, 16);
+    SDL_SetPaletteColors(SDL_GetSurfacePalette(hr_surface), sdlpal, 0, 16);
     SDL_BlitSurface(hr_surface, &screen_rect,
                     SDL_GetWindowSurface(hr_screen), &screen_rect);
     SDL_UpdateWindowSurfaceRects(hr_screen, &screen_rect, 1);
@@ -246,7 +254,7 @@ boolean I_CheckAbortHR(void)
 
     while (SDL_PollEvent(&ev))
     {
-        if (ev.type == SDL_KEYDOWN && ev.key.keysym.sym == SDLK_ESCAPE)
+        if (ev.type == SDL_EVENT_KEY_DOWN && ev.key.key == SDLK_ESCAPE)
         {
             result = true;
         }

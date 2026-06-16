@@ -33,26 +33,26 @@ endif()
 option(CMAKE_FIND_PACKAGE_PREFER_CONFIG
        "Lookup package config files before using find modules" On)
 
-option(ENABLE_SDL2_NET "Enable SDL2_net" On)
-option(ENABLE_SDL2_MIXER "Enable SDL2_mixer" On)
+option(ENABLE_SDL3_NET "Enable SDL3_net" On)
+option(ENABLE_SDL3_MIXER "Enable SDL3_mixer" On)
 
 if (NOT DEFINED EMSCRIPTEN)
-    find_package(SDL2 2.0.14)
+    find_package(SDL3 3.2.0)
 endif()
-if(ENABLE_SDL2_MIXER)
+if(ENABLE_SDL3_MIXER)
     if (NOT DEFINED EMSCRIPTEN)
-        find_package(SDL2_mixer 2.0.2)
+        find_package(SDL3_mixer 3.2.0)
     endif()
 else()
-    add_compile_definitions(DISABLE_SDL2MIXER=1)
+    add_compile_definitions(DISABLE_SDL3MIXER=1)
 endif()
 
-if(ENABLE_SDL2_NET)
+if(ENABLE_SDL3_NET)
     if (NOT DEFINED EMSCRIPTEN)
-        find_package(SDL2_net 2.0.0)
+        find_package(SDL3_net 3.2.0)
     endif()
 else()
-    add_compile_definitions(DISABLE_SDL2NET=1)
+    add_compile_definitions(DISABLE_SDL3NET=1)
 endif()
 
 
@@ -70,7 +70,7 @@ endif()
 
 # Check for FluidSynth.
 find_package(FluidSynth 2.2.0)
-if(FluidSynth_FOUND AND ENABLE_SDL2_MIXER)
+if(FluidSynth_FOUND AND ENABLE_SDL3_MIXER)
     set(HAVE_FLUIDSYNTH TRUE)
 endif()
 

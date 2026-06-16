@@ -34,7 +34,7 @@
 //
 
 
-#ifndef DISABLE_SDL2NET
+#ifndef DISABLE_SDL3NET
 
 
 #include <SDL_net.h>
@@ -381,7 +381,7 @@ net_module_t net_sdl_module =
 };
 
 
-#else // DISABLE_SDL2NET
+#else // DISABLE_SDL3NET
 
 // no-op implementation
 
@@ -438,4 +438,4 @@ net_module_t net_sdl_module =
 };
 
 
-#endif // DISABLE_SDL2NET
+#endif // DISABLE_SDL3NET

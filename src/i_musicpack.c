@@ -22,7 +22,7 @@
 #include <string.h>
 #include <ctype.h>
 
-#include "SDL.h"
+#include <SDL3/SDL.h>
 
 #include "i_glob.h"
 
@@ -47,7 +47,7 @@
 char *music_pack_path = "";
 
 
-#ifndef DISABLE_SDL2MIXER
+#ifndef DISABLE_SDL3MIXER
 
 #include "SDL_mixer.h"
 
@@ -1158,11 +1158,11 @@ static boolean I_MP_InitMusic(void)
     {
         music_initialized = true;
     }
-    else if (SDL_Init(SDL_INIT_AUDIO) < 0)
+    else if (!SDL_Init(SDL_INIT_AUDIO))
     {
         fprintf(stderr, "Unable to set up sound.\n");
     }
-    else if (Mix_OpenAudioDevice(snd_samplerate, AUDIO_S16SYS, 2, 1024, NULL, SDL_AUDIO_ALLOW_FREQUENCY_CHANGE) < 0)
+    else if (Mix_OpenAudioDevice(snd_samplerate, SDL_AUDIO_S16, 2, 1024, NULL, SDL_AUDIO_ALLOW_FREQUENCY_CHANGE) < 0)
     {
         fprintf(stderr, "Error initializing SDL_mixer: %s\n",
                 Mix_GetError());
@@ -1170,7 +1170,7 @@ static boolean I_MP_InitMusic(void)
     }
     else
     {
-        SDL_PauseAudio(0);
+        0 ? SDL_PauseAudioDevice(g_audio_id) : SDL_PlayAudioDevice(g_audio_id);
 
         sdl_was_initialized = true;
         music_initialized = true;
@@ -1228,13 +1228,13 @@ static void I_MP_PlaySong(void *handle, boolean looping)
     if (file_metadata.valid)
     {
         loops = 1;
-        SDL_LockAudio();
+        SDL_LockAudioDevice(g_audio_id);
         current_track_pos = 0;  // start of track
-        SDL_UnlockAudio();
+        SDL_UnlockAudioDevice(g_audio_id);
     }
 #endif // !USE_SDL_MIXER_LOOPING
 
-    if (Mix_PlayMusic(current_track_music, loops) == -1)
+    if (!Mix_PlayMusic(current_track_music, loops))
     {
         fprintf(stderr, "I_MP_PlaySong: Error starting track: %s\n",
                 Mix_GetError());
@@ -1344,9 +1344,9 @@ static double GetMusicPosition(void)
 
     Mix_QuerySpec(&freq, NULL, NULL);
 
-    SDL_LockAudio();
+    SDL_LockAudioDevice(g_audio_id);
     music_pos = current_track_pos;
-    SDL_UnlockAudio();
+    SDL_UnlockAudioDevice(g_audio_id);
 
     return (double) music_pos / freq;
 }
@@ -1363,9 +1363,9 @@ static void RestartCurrentTrack(void)
     }
 
     Mix_SetMusicPosition(start);
-    SDL_LockAudio();
+    SDL_LockAudioDevice(g_audio_id);
     current_track_pos = file_metadata.start_time;
-    SDL_UnlockAudio();
+    SDL_UnlockAudioDevice(g_audio_id);
 }
 #endif // !USE_SDL_MIXER_LOOPING
 
@@ -1415,7 +1415,7 @@ const music_module_t music_pack_module =
 };
 
 
-#else // DISABLE_SDL2MIXER
+#else // DISABLE_SDL3MIXER
 
 
 static boolean I_NULL_InitMusic(void)
@@ -1493,4 +1493,4 @@ const music_module_t music_pack_module =
 };
 
 
-#endif // DISABLE_SDL2MIXER
+#endif // DISABLE_SDL3MIXER

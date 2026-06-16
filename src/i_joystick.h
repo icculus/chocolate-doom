@@ -19,7 +19,7 @@
 #ifndef __I_JOYSTICK__
 #define __I_JOYSTICK__
 
-#include "SDL_gamecontroller.h"
+#include <SDL3/SDL_gamepad.h>
 
 // Number of "virtual" joystick buttons defined in configuration files.
 // This needs to be at least as large as the number of different key
@@ -92,10 +92,10 @@ enum
     JOY_DIR_RIGHT = 0x8
 };
 
-// Extend the SDL_GameControllerButton enum to include the triggers.
+// Extend the SDL_GamepadButton enum to include the triggers.
 enum
 {
-    GAMEPAD_BUTTON_TRIGGERLEFT = SDL_CONTROLLER_BUTTON_MAX,
+    GAMEPAD_BUTTON_TRIGGERLEFT = SDL_GAMEPAD_BUTTON_COUNT,
     GAMEPAD_BUTTON_TRIGGERRIGHT,
     GAMEPAD_BUTTON_MAX
 };

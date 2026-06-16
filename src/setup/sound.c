@@ -31,11 +31,11 @@
 #include "mode.h"
 #include "sound.h"
 
-#ifndef DISABLE_SDL2MIXER
+#ifndef DISABLE_SDL3MIXER
 
 #include "SDL_mixer.h"
 
-#endif  // DISABLE_SDL2MIXER
+#endif  // DISABLE_SDL3MIXER
 
 
 #define WINDOW_HELP_URL "https://www.chocolate-doom.org/setup-sound"

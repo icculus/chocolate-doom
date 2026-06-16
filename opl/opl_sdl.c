@@ -23,10 +23,10 @@
 #include <errno.h>
 #include <assert.h>
 
-#include "SDL.h"
-#ifndef DISABLE_SDL2MIXER
+#include <SDL3/SDL.h>
+#ifndef DISABLE_SDL3MIXER
 #include "SDL_mixer.h"
-#endif  // DISABLE_SDL2MIXER
+#endif  // DISABLE_SDL3MIXER
 
 #include "opl3.h"
 
@@ -36,7 +36,7 @@
 #include "opl_queue.h"
 
 
-#ifndef DISABLE_SDL2MIXER
+#ifndef DISABLE_SDL3MIXER
 
 
 #define MAX_SOUND_SLICE_TIME 100 /* ms */
@@ -52,7 +52,7 @@ typedef struct
 // When the callback mutex is locked using OPL_Lock, callback functions
 // are not invoked.
 
-static SDL_mutex *callback_mutex = NULL;
+static SDL_Mutex *callback_mutex = NULL;
 
 // Queue of callbacks waiting to be invoked.
 
@@ -60,7 +60,7 @@ static opl_callback_queue_t *callback_queue;
 
 // Mutex used to control access to the callback queue.
 
-static SDL_mutex *callback_queue_mutex = NULL;
+static SDL_Mutex *callback_queue_mutex = NULL;
 
 // Current time, in us since startup:
 
@@ -172,7 +172,7 @@ static void FillBuffer(uint8_t *buffer, unsigned int nsamples)
     // OPL output is generated into temporary buffer and then mixed
     // (to avoid overflows etc.)
     OPL3_GenerateStream(&opl_chip, (int16_t *) mix_buffer, nsamples);
-    SDL_MixAudioFormat(buffer, mix_buffer, AUDIO_S16SYS, nsamples * 4,
+    SDL_MixAudio(buffer, mix_buffer, SDL_AUDIO_S16, nsamples * 4,
                        SDL_MIX_MAXVOLUME);
 }
 
@@ -294,13 +294,13 @@ static int OPL_SDL_Init(unsigned int port_base)
 
     if (!SDLIsInitialized())
     {
-        if (SDL_Init(SDL_INIT_AUDIO) < 0)
+        if (!SDL_Init(SDL_INIT_AUDIO))
         {
             fprintf(stderr, "Unable to set up sound.\n");
             return 0;
         }
 
-        if (Mix_OpenAudioDevice(opl_sample_rate, AUDIO_S16SYS, 2, GetSliceSize(), NULL, SDL_AUDIO_ALLOW_FREQUENCY_CHANGE) < 0)
+        if (Mix_OpenAudioDevice(opl_sample_rate, SDL_AUDIO_S16, 2, GetSliceSize(), NULL, SDL_AUDIO_ALLOW_FREQUENCY_CHANGE) < 0)
         {
             fprintf(stderr, "Error initialising SDL_mixer: %s\n", Mix_GetError());
 
@@ -308,7 +308,7 @@ static int OPL_SDL_Init(unsigned int port_base)
             return 0;
         }
 
-        SDL_PauseAudio(0);
+        0 ? SDL_PauseAudioDevice(g_audio_id) : SDL_PlayAudioDevice(g_audio_id);
 
         // When this module shuts down, it has the responsibility to 
         // shut down SDL.
@@ -334,7 +334,7 @@ static int OPL_SDL_Init(unsigned int port_base)
 
     // Only supports AUDIO_S16SYS
 
-    if (mixing_format != AUDIO_S16SYS || mixing_channels != 2)
+    if (mixing_format != SDL_AUDIO_S16 || mixing_channels != 2)
     {
         fprintf(stderr, 
                 "OPL_SDL only supports native signed 16-bit LSB, "
@@ -518,4 +518,4 @@ opl_driver_t opl_sdl_driver =
 };
 
 
-#endif // DISABLE_SDL2MIXER
+#endif // DISABLE_SDL3MIXER

@@ -42,8 +42,8 @@ void I_Endoom(byte *endoom_data)
     TXT_Init();
 
     TXT_SetWindowTitle(PACKAGE_STRING);
-    // SDL2-TODO I_InitWindowTitle();
-    // SDL2-TODO I_InitWindowIcon();
+    // SDL3-TODO I_InitWindowTitle();
+    // SDL3-TODO I_InitWindowIcon();
 
     // Write the data to the screen memory
 
